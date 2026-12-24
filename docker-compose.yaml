@@ -1,0 +1,44 @@
+services:
+  wordpress:
+    image: wordpress:php8.2-apache
+    container_name: wordpress
+    depends_on:
+      - db
+    restart: on-failure
+    ports:
+      - ${HOST_PORT}:80
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: ${DB_NAME:-wordpress}
+      WORDPRESS_DB_USER: ${DB_USER:?user is required in .env file}
+      WORDPRESS_DB_PASSWORD: ${DB_PASSWORD:?password is required in .env file}
+    networks:
+      - wordpress_net
+    volumes:
+      - data_wordpress:/var/www/html
+  db:
+    image: mysql:8.4
+    container_name: wordpress_db
+    restart: on-failure
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: ${DB_NAME:-wordpress}
+      MYSQL_USER: ${DB_USER:?user is required in .env file}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?password is required in .env file}
+    networks:
+      - wordpress_net
+    volumes:
+      - data_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      start_period: 10s
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+volumes:
+  data_db:
+  data_wordpress:
+
+networks:
+  wordpress_net:
